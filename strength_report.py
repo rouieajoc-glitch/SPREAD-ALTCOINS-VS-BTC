@@ -63,10 +63,12 @@ def get_json(url, params, tries=3):
     for k in range(tries):
         try:
             r = requests.get(url, params=params, timeout=20)
+            if 400 <= r.status_code < 500:   # bad symbol / bad params: retrying won't help, show the exchange's reason
+                raise requests.HTTPError(f"{r.status_code} {r.text[:200]} ({r.url})")
             r.raise_for_status()
             return r.json()
         except Exception as e:  # network hiccup: retry
-            if k == tries - 1:
+            if k == tries - 1 or (isinstance(e, requests.HTTPError) and str(e)[:1] == "4"):
                 raise
             time.sleep(2 + 2 * k)
 
@@ -74,7 +76,11 @@ def get_json(url, params, tries=3):
 def klines(exchange, symbol, interval="1d"):
     """Closed candles as dict: open_time -> (o, h, l, c)."""
     if exchange == "MEXC":
-        raw = get_json(MEXC_URL, {"symbol": symbol, "interval": interval, "limit": LIMIT})
+        try:
+            raw = get_json(MEXC_URL, {"symbol": symbol, "interval": interval, "limit": LIMIT})
+        except requests.HTTPError as e:
+            print(f"MEXC {symbol} {interval} limit {LIMIT}: {e} -> retry with limit 500")
+            raw = get_json(MEXC_URL, {"symbol": symbol, "interval": interval, "limit": 500})
     else:
         raw = get_json(BINANCE_URL, {"symbol": symbol, "interval": interval, "limit": LIMIT})
     now_ms = int(time.time() * 1000)
