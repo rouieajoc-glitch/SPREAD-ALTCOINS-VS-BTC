@@ -29,7 +29,7 @@ import requests
 # ---------------------------------------------------------------- settings
 # "KSM" = Binance KSMUSDT. "MEXC:XEL" = MEXC XELUSDT. Add / remove coins here.
 COINS = ["ETH", "ADA", "DOT", "ALGO", "SHIB", "RSR", "LINK", "NEAR", "TIA", "SEI",
-         "OP", "COMP", "BAT", "CKB", "ID", "ANKR", "AVAX", "INJ", "KSM", "MEXC:XEL",
+         "OP", "COMP", "BAT", "CKB", "ID", "ANKR", "AVAX", "INJ", "KSM",
          "MOVR", "TAO", "XRP", "SOL"]
 
 EMA_LEN = 50
