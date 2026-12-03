@@ -27,9 +27,9 @@ from datetime import datetime, timezone
 import requests
 
 # ---------------------------------------------------------------- settings
-# "KSM" = Binance KSMUSDT. "MEXC:XEL" = MEXC XELUSDT. Add / remove coins here.
+# "KSM" = Binance KSMUSDT. "MEXC:XYZ" = MEXC XYZUSDT. Add / remove coins here.
 COINS = ["ETH", "ADA", "DOT", "ALGO", "SHIB", "RSR", "LINK", "NEAR", "TIA", "SEI",
-         "OP", "COMP", "BAT", "CKB", "ID", "ANKR", "AVAX", "INJ", "KSM",
+         "OP", "COMP", "BAT", "CKB", "ID", "ANKR", "AVAX", "INJ", "KSM", "JASMY",
          "MOVR", "TAO", "XRP", "SOL"]
 
 EMA_LEN = 50
