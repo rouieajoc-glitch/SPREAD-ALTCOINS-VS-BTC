@@ -73,14 +73,59 @@ def get_json(url, params, tries=3):
             time.sleep(2 + 2 * k)
 
 
+MEXC_INFO_URL = "https://api.mexc.com/api/v3/exchangeInfo"
+MEXC_FUT_URL = "https://contract.mexc.com/api/v1/contract/kline/"
+FUT_IV = {"1d": ("Day1", 86400), "4h": ("Hour4", 14400)}
+
+
+def mexc_spot_symbol(symbol):
+    """MEXC sometimes lists a coin under another API name. Find the USDT pair by its base asset."""
+    base = symbol[:-4]
+    try:
+        info = get_json(MEXC_INFO_URL, {})
+    except Exception as e:
+        print(f"MEXC exchangeInfo failed: {e}")
+        return None
+    hits = [x["symbol"] for x in info.get("symbols", [])
+            if x.get("quoteAsset") == "USDT" and (x.get("baseAsset") == base or x["symbol"].startswith(base))]
+    print(f"MEXC spot pairs matching {base}: {hits[:10]}")
+    for x in info.get("symbols", []):
+        if x.get("quoteAsset") == "USDT" and x.get("baseAsset") == base and x["symbol"] != symbol:
+            return x["symbol"]
+    return None
+
+
+def mexc_futures(symbol, interval):
+    """MEXC perpetual futures candles (XEL_USDT style), same row shape as spot klines."""
+    name, sec = FUT_IV[interval]
+    end = int(time.time())
+    raw = get_json(MEXC_FUT_URL + symbol[:-4] + "_USDT",
+                   {"interval": name, "start": end - sec * LIMIT, "end": end})
+    d = raw.get("data") or {}
+    if not raw.get("success") or not d.get("time"):
+        raise requests.HTTPError(f"404 MEXC futures has no {symbol[:-4]}_USDT: {str(raw)[:200]}")
+    return [[t * 1000, o, h, l, c, 0, (t + sec) * 1000 - 1]
+            for t, o, h, l, c in zip(d["time"], d["open"], d["high"], d["low"], d["close"])]
+
+
+def mexc_klines(symbol, interval):
+    """MEXC spot candles; if MEXC rejects the symbol, try its listed name, then MEXC futures."""
+    try:
+        return get_json(MEXC_URL, {"symbol": symbol, "interval": interval, "limit": LIMIT})
+    except requests.HTTPError as e:
+        print(f"MEXC spot {symbol} {interval}: {e}")
+    alt = mexc_spot_symbol(symbol)
+    if alt:
+        print(f"MEXC: using spot symbol {alt}")
+        return get_json(MEXC_URL, {"symbol": alt, "interval": interval, "limit": LIMIT})
+    print(f"MEXC: using futures {symbol[:-4]}_USDT for {interval}")
+    return mexc_futures(symbol, interval)
+
+
 def klines(exchange, symbol, interval="1d"):
     """Closed candles as dict: open_time -> (o, h, l, c)."""
     if exchange == "MEXC":
-        try:
-            raw = get_json(MEXC_URL, {"symbol": symbol, "interval": interval, "limit": LIMIT})
-        except requests.HTTPError as e:
-            print(f"MEXC {symbol} {interval} limit {LIMIT}: {e} -> retry with limit 500")
-            raw = get_json(MEXC_URL, {"symbol": symbol, "interval": interval, "limit": 500})
+        raw = mexc_klines(symbol, interval)
     else:
         raw = get_json(BINANCE_URL, {"symbol": symbol, "interval": interval, "limit": LIMIT})
     now_ms = int(time.time() * 1000)
