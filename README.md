@@ -3,8 +3,10 @@
 Once a day at **08:05 Manila** (right after the daily close) GitHub runs `strength_report.py`:
 
 1. Downloads closed daily candles for BTC and every coin (Binance; `MEXC:XEL` style for other exchanges)
-2. Builds each ALT/BTC ratio and scores it exactly like the TradingView table
-   (1D / 7D %, EMA50, BMSB, internal + swing structure, score −4..+4)
+2. Builds each ALT/BTC ratio and scores it exactly like the TradingView table **STR-vs-BTC v2.3**
+   (vs BTC verdict, 1D / 7D %, EMA50, BMSB ratio + USDT, 4H internal + swing structure, score −4..+4).
+   vs BTC = shared system formula: 1D ratio above EMA50 and EMA50 rising vs 5 days ago = STRONGER,
+   below and falling = WEAKER, else NEUTRAL. Sort and TOP 3 use vs BTC first, then score.
 3. Sends the report to Telegram
 4. Appends the day's results to `data/strength_log.csv` (the journal for edge testing later)
 
